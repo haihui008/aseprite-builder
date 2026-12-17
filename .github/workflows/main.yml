@@ -1,4 +1,4 @@
-name: Build and release Aseprite
+name: Build and release Aseprite (Windows)
 
 on:
   push:
@@ -99,7 +99,13 @@ jobs:
       - name: Clean Up Build folder
         working-directory: aseprite/build/bin
         shell: bash
-        run: find . -mindepth 1 ! $ -name 'aseprite' -o -name 'aseprite.exe' -o -name 'data' -prune $ -exec rm -rf {} +
+        run: |
+          for f in * .[!.]*; do
+            case "$f" in
+              aseprite.exe|data) ;;
+              *) rm -rf -- "$f" ;;
+            esac
+          done
       - name: Verify bundled translations
         working-directory: aseprite/build/bin
         shell: bash
@@ -120,9 +126,11 @@ jobs:
           rm -rf "$strings_dir/.git"
       - name: Make portable zip
         working-directory: aseprite/build/bin
+        shell: bash
         run: echo '# This file is here so Aseprite behaves as a portable program' > aseprite.ini
       - name: Create ZIP archive
         working-directory: aseprite/build/bin
+        shell: bash
         run: 7z -tzip a Aseprite-${{ needs.fetch-aseprite-info.outputs.release-tag }}-Windows.zip *
       - name: Upload validation artifact
         if: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
